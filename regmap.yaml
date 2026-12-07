@@ -18,6 +18,7 @@ regs:
       - { name: inready,  bits: "2:2", sw: r, hw: w, volatile: true }
       - { name: outvalid, bits: "3:3", sw: r, hw: w, volatile: true }
       - { name: err,      bits: "7:4", sw: r, hw: w, volatile: true }
+      - { name: sw_irq,   bits: "8:8", sw: rw, onwrite: woclr, hw: r, hwset: true, stickybit: true, reset: 0 }
   - name: din
     offset: 0x08
     desc: write a compressed byte; only while status.inready is set
@@ -33,4 +34,20 @@ regs:
   - name: crc
     offset: 0x14
     desc: CRC-32 of the bytes decompressed so far
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: irq_set
+    offset: 0x18
+    desc: write 1 to inject software interrupt
+    fields: [ { name: val, bits: "0:0", sw: w, hw: na, swmod: true, wrdata: true, reset: 0 } ]
+  - name: arch_id
+    offset: 0xF4
+    desc: architecture identifier
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: cap
+    offset: 0xF8
+    desc: hardware capability mask
+    fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]
+  - name: version
+    offset: 0xFC
+    desc: IP version
     fields: [ { name: val, width: 32, sw: r, hw: w, volatile: true } ]

@@ -46,6 +46,7 @@ module mkGzip#(GzipCfg cfg)(GzipIfc#(aw, dw, winBits))
   Reg#(Maybe#(Bit#(8))) inPend[2] <- mkCReg(2, tagged Invalid);
   Reg#(Bool)            take[2]   <- mkCReg(2, False);
   Reg#(Bool)            startP[2] <- mkCReg(2, False);
+  Reg#(Bool)            injPend[2] <- mkCReg(2, False);
 
   // 输入、输出各一个四格环形缓冲，都只归 step 写
   Vector#(4, Reg#(Bit#(8))) inBuf   <- replicateM(mkReg(0));
@@ -120,6 +121,7 @@ module mkGzip#(GzipCfg cfg)(GzipIfc#(aw, dw, winBits))
     if (r.dout_rd && offered) take[1] <= True;
     // swmod 是「ctrl 被写过」：只写中断使能时 start 位是 0，不许重来
     if (r.ctrl_start_wr && r.ctrl_start_wr_val == 1) startP[1] <= True;
+    if (r.irq_set_wr    && r.irq_set_wr_val    == 1) injPend[1] <= True;
   endrule
 
   function UInt#(4) lenAt(UInt#(2) t, UInt#(9) s);
@@ -456,6 +458,7 @@ module mkGzip#(GzipCfg cfg)(GzipIfc#(aw, dw, winBits))
     inPend[0] <= tagged Invalid;
     take[0]   <= False;
     startP[0] <= False;
+    injPend[0] <= False;
     ph <= nph; errCode <= nerr;
     code <= ncode; first <= nfirst; index <= nindex; hlen <= nhlen;
     bitbuf <= nbuf; bitcnt <= ncnt; inHead <= nInHead; inCnt <= nInCnt;
@@ -472,10 +475,15 @@ module mkGzip#(GzipCfg cfg)(GzipIfc#(aw, dw, winBits))
     r.dout_in(offer ? outBuf[outHead] : 0);
     r.isize_in(pack(produced));
     r.crc_in(crcFinal(crc32IsoHdlc, crcR));
+    if (injPend[0]) r.status_sw_irq_set(1);
+    Bit#(8) wb = fromInteger(valueOf(winBits));
+    r.arch_id_in(32'h0800_0001);
+    r.cap_in({24'b0, wb});
+    r.version_in(32'h0001_0000);
   endrule
 
   interface regs = r.regs;
-  method Bool irq = r.ctrl_ien == 1 && (ph == Done || ph == Fail);
+  method Bool irq = r.ctrl_ien == 1 && (ph == Done || ph == Fail || r.status_sw_irq == 1);
 endmodule
 
 endpackage

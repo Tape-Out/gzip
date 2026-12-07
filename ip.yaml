@@ -1,6 +1,6 @@
 name: gzip
 version: 0.1.0
-spec: '0.1'
+spec: '0.3'
 kind: ip
 lang:
 - bsv
@@ -48,29 +48,3 @@ emit:
 deps:
   hwcore: ^0.1
   amba: ^0.1
-area:
-  base:
-    per: winBits
-    points:
-      '10': 163922.36
-      '11': 255888.36
-  margin: 0.0
-  model: points-additive
-  error:
-    bound: 0.0
-    sign: over
-    note: first measured by ran recal --init; every configuration is on the grid
-  measured:
-  - at:
-      winBits: 10
-    um2: 163922.36
-  - at:
-      winBits: 11
-    um2: 255888.36
-  corner:
-    tool: ecc
-    pdk: ics55
-    freq_mhz: 100
-    measured: '2026-09-16'
-    toolchain: bsc 2026.01 · yosys 0.68+195 · ecc 0.1.0a11
-    gen_digest: sha256:7b7ecbdff80c2f19

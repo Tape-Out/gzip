@@ -343,6 +343,28 @@ module mkGzip@L@Tb(Empty);
   Stmt test = seq
 @STEPS@
     action if (twice) begin $display("FAIL reading dout again right after taking a byte gave a byte, it was delivered twice"); bad <= True; end endaction
+    action
+      let a <- d.regs.access(RegReq { addr: 8'hF4, write: False, wdata: 0, wstrb: 4'hF });
+      if (a.rdata != 32'h0800_0001) begin $display("FAIL arch_id %08h", a.rdata); bad <= True; end
+    endaction
+    action
+      let a <- d.regs.access(RegReq { addr: 8'hF8, write: False, wdata: 0, wstrb: 4'hF });
+      if (a.rdata != @WB@) begin $display("FAIL cap %08h", a.rdata); bad <= True; end
+    endaction
+    action
+      let a <- d.regs.access(RegReq { addr: 8'hFC, write: False, wdata: 0, wstrb: 4'hF });
+      if (a.rdata != 32'h0001_0000) begin $display("FAIL version %08h", a.rdata); bad <= True; end
+    endaction
+    wr(8'h00, 1);
+    delay(1);
+    wr(8'h04, 32'h0000_0100);
+    wr(8'h18, 1);
+    delay(1);
+    action if (d.irq) begin $display("FAIL irq masked"); bad <= True; end endaction
+    wr(8'h00, 2);
+    action if (!d.irq) begin $display("FAIL irq_set"); bad <= True; end endaction
+    wr(8'h04, 32'h0000_0100);
+    action if (d.irq) begin $display("FAIL irq clear"); bad <= True; end endaction
   endseq;
 
   FSM fsm <- mkFSM(test);
